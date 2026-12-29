@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("STAFF")
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Order {
+  id           Int            @id @default(autoincrement())
+  reference    String         @unique
+  customerName String
+  email        String
+  service      String
+  receivedOn   String
+  stage        String
+  stageSince   String
+  neededBy     String?
+  heldFrom     String?
+  holdReason   String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  history      OrderHistory[]
+
+  @@index([stage])
+  @@index([email])
+  @@index([receivedOn])
+}
+
+model OrderHistory {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actorName String
+  action    String
+  fromStage String?
+  toStage   String?
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
